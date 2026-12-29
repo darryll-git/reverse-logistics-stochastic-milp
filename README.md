@@ -19,8 +19,8 @@ streamlit run app.py
 
 See [docs/FORMULATION.md](docs/FORMULATION.md) for the complete mathematical formulation and [CHANGELOG.md](CHANGELOG.md) for detailed release notes and before/after benchmark comparisons.
 
-## Latest Snapshot (2026-12-21)
-- **Tests:** `11/11` passing (`tests/test_solvers.py`)
-- **Formulation:** `-58.1%` avg MILP constraints vs. 2026-12-20 baseline; valid supply/capacity-only `U^{sku}` bounds
-- **Dual Gaps & VSS:** `-3.32 pp` avg Lagrangian gap (`12/15` improved), `-3.27 pp` avg best dual gap (`13/15` improved), symmetric VSS `+40.6%` total (`$71,190 → $100,059`)
-- **Known Tradeoff:** Heuristic runtime increased `+211.6%` total (`302.6s → 942.7s`, up to `4.03x` on `Large S=5`) due to expanded lookahead and Stage-1 local search
+## Latest Snapshot (2026-12-24)
+- **Formulation:** `3,186` – `1,008,120` MILP constraints (`-58.1%` avg vs. 2026-12-20 baseline); valid supply/capacity-only `U^{sku}` bounds; wait-and-see LP (`ws_lp`) dual bound fallback for multi-scenario instances
+- **Heuristic Runtime:** `285.55s` total across all 15 presets (`15/15` faster than 2026-12-21's `942.67s`, and faster than the `302.56s` baseline; `Large S=5`: `89.34s`)
+- **Dual Gaps & VSS:** `29.03%` avg Lagrangian gap (`-4.18 pp` vs. baseline), `23.45%` avg best dual gap (`-5.10 pp` vs. baseline), symmetric VSS `$173,046.93` total (`0.96%` avg across 8 stochastic presets)
+- **Tests:** Last recorded run `11/11` passing (`tests/test_solvers.py`, `2026-12-21`)

@@ -2,7 +2,74 @@
 
 All notable changes to the **Multi-Echelon Reverse Logistics & Returns Re-Routing Engine** are documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Because this workspace is not yet initialized as a Git repository, entries are anchored to verified run snapshots and benchmark outputs.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The workspace was initialized as a Git repository on `2026-12-29`; earlier entries (`2026-12-20`–`2026-12-24`) are anchored to verified pre-Git run snapshots and benchmark outputs.
+
+---
+
+## [2026-12-24] — Heuristic Runtime Recovery, `ws_lp` Bound Fallback & Latest Benchmark Snapshot
+
+> **Provenance note:** This entry is reconstructed directly from the committed `results/benchmark_summary.csv` (`2026-12-24`), `results/scaling_tradeoff.png`, and current source files (`src/exact_milp.py`); detailed prose notes for intermediate code edits between `2026-12-21` and `2026-12-24` were not logged prior to Git initialization.
+
+### Observed Additions / Changes in Committed State
+- **Wait-and-see LP bound fallback (`src/exact_milp.py`):** `_run_lp_fallback()` now checks `_solve_wait_and_see_lp_bound(...)` (`bound_source="ws_lp"`) for multi-scenario instances before falling back to the full LP relaxation (`"lp"`), resolving a valid dual bound on `Small (Sto, S=10)` (`282,529.52`, `12.39%` gap) where the previous snapshot was unresolved.
+- **Heuristic & benchmark re-run (`results/benchmark_summary.csv`, `results/scaling_tradeoff.png`):** Re-generated all 15 presets and updated the scaling tradeoff figure, reversing the `2026-12-21` heuristic runtime regression across every preset (`15/15` faster) while further tightening dual gaps and raising VSS.
+
+### Benchmark Comparison (vs. 2026-12-21 Snapshot)
+
+#### Summary Metrics
+
+| Metric | Prev Run (2026-12-21) | Current Run (2026-12-24) | Delta |
+|---|---:|---:|---|
+| **MILP constraints (15 presets)** | `3,186` – `1,008,120` | `3,186` – `1,008,120` | Unchanged |
+| **MILP build time (8 solved runs)** | `27.18s` total | `21.83s` total | `-19.7%` |
+| **MILP solve time (8 solved runs)** | `431.07s` total | `319.23s` total | `-25.9%` |
+| **Cold MILP gap (avg, n=5)** | `20.38%` | `16.86%` | `-3.52 pp` |
+| **Tight+Warm MILP gap** | `12.36%` (`n=4`) | `10.36%` `mip` (`n=5`); `10.70%` incl. `ws_lp` (`n=6`) | `-2.00 pp` (`mip`) |
+| **Heuristic total runtime (15 presets)** | `942.67s` | `285.55s` (`19.04s` mean) | `-69.7%` (`15/15` faster; `0.44x` mean ratio) |
+| **Heuristic gap vs. Lag bound (avg, 15)** | `29.89%` | `29.03%` | `-0.86 pp` (improved `13/15`) |
+| **Gap vs. best dual bound (avg, 15)** | `25.28%` | `23.45%` | `-1.83 pp` (improved `14/15`) |
+| **Symmetric VSS % (avg, 8 stoch)** | `0.75%` | `0.96%` | `+0.21 pp` |
+| **Symmetric VSS $ (total, 8 stoch)** | `$100,059` | `$173,046.93` | `+72.9%` |
+| **`z_surge` zero-collapse rows** | `0/15` (`28.7%` avg) | `0/15` (`22.1%` avg) | Healthy |
+| **`-0.0` CSV formatting artifacts** | `0` | `0` | Clean |
+
+> **Test suite note:** Last recorded full test run is `11/11` passing (`tests/test_solvers.py`, `91.08s`) from the `2026-12-21` entry below.
+
+#### All 15 Presets (`results/benchmark_summary.csv`, `2026-12-24`)
+
+| Instance | MILP Build | MILP Solve | Bound Src | Heur Time | Lag Gap | Best Dual Gap | VSS |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Micro (Det, S=1) | `0.10s` | `20.9s` | `mip` | `0.70s` | `25.38%` | `17.48%` | — |
+| Small (Det, S=1) | `0.57s` | `22.5s` | `mip` | `0.97s` | `21.01%` | `8.56%` | — |
+| Small-Mid (Det, S=1) | `1.71s` | `27.3s` | `mip` | `3.30s` | `22.97%` | `14.04%` | — |
+| Medium (Det, S=1) | `5.08s` | `68.4s` | `—` | `5.18s` | `23.01%` | `23.01%` | — |
+| Med-Large (Det, S=1) | `6.59s` | `73.2s` | `—` | `15.56s` | `27.45%` | `27.45%` | — |
+| Large (Det, S=1) | `skip` | `skip` | `—` | `27.54s` | `33.05%` | `33.05%` | — |
+| XL-250 (Det, S=1) | `skip` | `skip` | `—` | `19.61s` | `32.01%` | `32.01%` | — |
+| Small (Sto, S=3) | `1.70s` | `27.1s` | `mip` | `1.21s` | `27.80%` | `9.01%` | `1.39%` (`$3,472.70`) |
+| Small (Sto, S=5) | `2.06s` | `26.4s` | `mip` | `2.23s` | `28.30%` | `9.25%` | `0.99%` (`$2,453.33`) |
+| Small (Sto, S=10) | `4.03s` | `53.4s` | `ws_lp` | `4.38s` | `28.90%` | `12.39%` | `1.16%` (`$2,832.93`) |
+| Medium (Sto, S=3) | `skip` | `skip` | `—` | `8.36s` | `28.82%` | `28.82%` | `0.88%` (`$16,170.35`) |
+| Medium (Sto, S=5) | `skip` | `skip` | `—` | `17.15s` | `29.46%` | `29.46%` | `0.67%` (`$12,202.13`) |
+| Medium (Sto, S=10) | `skip` | `skip` | `—` | `31.77s` | `30.46%` | `30.46%` | `0.33%` (`$5,909.82`) |
+| Large (Sto, S=3) | `skip` | `skip` | `—` | `58.24s` | `38.14%` | `38.14%` | `1.05%` (`$60,730.23`) |
+| Large (Sto, S=5) | `skip` | `skip` | `—` | `89.34s` | `38.65%` | `38.65%` | `1.22%` (`$69,275.44`) |
+
+#### Scenario Monotonicity Check (`S = 1, 3, 5, 10`)
+- **Small `heur_objective`:** `281,013.63 → 252,481.49 → 249,623.27 → 247,529.70` (strictly decreasing)
+- **Small `lag_dual_bound`:** `355,741.65 → 349,674.16 → 348,132.37 → 348,166.83` (slight `+$34.46` tick at `S=10`)
+- **Medium `heur_objective`:** `2,026,348.80 → 1,848,134.04 → 1,825,110.67 → 1,802,073.20` (strictly decreasing)
+- **Medium `lag_dual_bound`:** `2,632,084.34 → 2,596,451.81 → 2,587,486.12 → 2,591,467.39` (slight `+$3,981.27` tick at `S=10`)
+
+#### Warm-Only Ablation (`Micro` & `Small`)
+- **Micro:** cold `$98,133.82` (`13.15%` gap) | warm-only `$95,500.43` (`15.48%` gap) | tight+warm `$100,636.78` (`10.94%` gap; heuristic incumbent `$93,239.73`)
+- **Small:** cold `$254,994.19` (`17.03%` gap) | warm-only `$281,013.63` (`8.56%` gap) | tight+warm `$281,013.63` (`8.57%` gap)
+
+### Remaining Limitations
+- `milp_best_bound` remains unresolved on `Medium Det`, `Med-Large Det`, and the skipped large stochastic presets.
+- Lagrangian dual gaps remain `21%–39%` on `Micro`–`Large` compared to `8.6%–17.5%` where HiGHS returns a MIP or `ws_lp` bound.
+- `Micro` Tight+Warm MILP (`$100,636.78`) beats the heuristic incumbent (`$93,239.73`, `7.35%` gap).
+- Flow/inventory variables remain continuous rather than integer garments, and `z_base` stays at `83.3%` across all presets.
 
 ---
 
@@ -97,7 +164,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Bec
 - **2 runs with lower VSS:** `Medium S=10` (`0.54% → 0.03%`, `$11,528 → $581`) and `Large S=5` (`0.69% → 0.64%`, `$38,472 → $36,241`).
 - **HiGHS time-limit & LP-fallback scaling:** Exact MILP still hits the `20s` limit on every tested preset; `milp_best_bound` remains unresolved above `~100k–150k` variables (`Medium Det`, `Med-Large Det`, `Small S=5`, `Small S=10`).
 - **Dual looseness vs. LP relaxation:** Lagrangian gaps remain `21%–40%` on `Micro`–`Large` compared to `8.6%–17.5%` where HiGHS returns an LP/MIP bound.
-- **Modeling & repo assumptions:** Flow/inventory variables are continuous rather than integer garments, synthetic base-shift fixed costs keep `z_base` at `83.3%` across all presets, and the workspace is not initialized as a Git repository.
+- **Modeling assumptions:** Flow/inventory variables are continuous rather than integer garments, and synthetic base-shift fixed costs keep `z_base` at `83.3%` across all presets. (Repo was subsequently initialized on GitHub on `2026-12-29`.)
 
 ---
 
